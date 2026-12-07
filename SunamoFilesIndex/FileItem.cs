@@ -11,7 +11,7 @@ public class FileItem
     public string? Name { get; set; } = null;
 
     // Starts counting from 1
-    // Use with FileIndex.relativeDirectories to get the relative path
+    // Identifies the relative directory inside the FileIndex that holds this item
     /// <summary>
     /// Gets or sets the ID relative directory.
     /// </summary>

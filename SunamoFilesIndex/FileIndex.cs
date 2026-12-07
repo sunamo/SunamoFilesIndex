@@ -6,7 +6,7 @@ namespace SunamoFilesIndex;
 public partial class FileIndex
 {
     // Without base paths
-    static readonly List<string> relativeDirectories = [];
+    private readonly List<string> relativeDirectories = [];
 
     // All files in the index
     /// <summary>
@@ -179,6 +179,7 @@ public partial class FileIndex
     {
         _folders.Clear();
         Files.Clear();
+        relativeDirectories.Clear();
     }
 
     /// <summary>
@@ -218,21 +219,28 @@ public partial class FileIndex
     }
 
     /// <summary>
-    /// Initializes a new instance of the aggregate files from all folders class.
+    /// Assigns a column number to every relative file path of the index that has none yet.
     /// </summary>
-    /// <param name="folder">The folder.</param>
-    /// <param name="fileIndex">The file index.</param>
+    /// <param name="folderOfSolution">Not used, relative directories are already relative; kept for compatibility.</param>
+    /// <param name="fileIndex">The index of one folder.</param>
+    /// <param name="relativeFilePathForEveryColumn">Receives the column number of every relative file path.</param>
+    /// <param name="filesFromAllFoldersUniqueRelative">Receives the unique relative file paths in column order.</param>
     public static void AggregateFilesFromAllFolders(string folderOfSolution, FileIndex fileIndex, Dictionary<string, int> relativeFilePathForEveryColumn, List<string> filesFromAllFoldersUniqueRelative)
     {
         foreach (var file in fileIndex.Files)
         {
-            string relativeFilePath = (relativeDirectories[file.IDRelativeDirectory] + file.Name).Replace(folderOfSolution, "");
+            var relativeFilePath = fileIndex.GetRelativeFilePath(file);
             if (!relativeFilePathForEveryColumn.ContainsKey(relativeFilePath))
             {
-                int relativeDirectoryId = filesFromAllFoldersUniqueRelative.IndexOf(relativeFilePath);
-                relativeFilePathForEveryColumn.Add(relativeFilePath, relativeDirectoryId);
+                relativeFilePathForEveryColumn.Add(relativeFilePath, filesFromAllFoldersUniqueRelative.Count);
+                filesFromAllFoldersUniqueRelative.Add(relativeFilePath);
             }
         }
+    }
+
+    private string GetRelativeFilePath(FileItem item)
+    {
+        return Path.Combine(relativeDirectories[item.IDRelativeDirectory - 1], item.Name ?? string.Empty);
     }
 
     /// <summary>
@@ -254,9 +262,8 @@ public partial class FileIndex
             {
                 // get files in column
                 var file = fileIndex.Files[columnIndex];
-                string relativeFilePath = (relativeDirectories[file.IDRelativeDirectory] + file.Name).Replace(fileIndexEntry.Key, "");
-                int columnToInsert = relativeFilePathForEveryColumn[relativeFilePath];
-                string fullFilePath = relativeDirectories[file.IDRelativeDirectory] + file.Name;
+                int columnToInsert = relativeFilePathForEveryColumn[fileIndex.GetRelativeFilePath(file)];
+                string fullFilePath = fileIndex.GetFullPath(file);
                 if (File.Exists(fullFilePath))
                 {
                     long fileSize = new FileInfo(fullFilePath).Length;
